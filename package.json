@@ -9,7 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.92",
+    "@ai-sdk/google": "^3.0.88",
     "@supabase/supabase-js": "^2.109.0",
     "ai": "^6.0.218",
     "framer-motion": "^12.42.2",
