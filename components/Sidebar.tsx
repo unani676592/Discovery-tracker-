@@ -1,16 +1,28 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { LayoutDashboard, FolderCheck, Scale } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LayoutDashboard, FolderCheck, Scale, LogOut, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, hint: "Paralegal review" },
   { href: "/client", label: "Client Portal", icon: FolderCheck, hint: "Document checklist" },
 ];
 
-export function Sidebar() {
+export function Sidebar({ userEmail }: { userEmail: string | null }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
@@ -48,8 +60,32 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-auto px-6 py-4">
-        <p className="text-xs text-gray-400">Phase 1 · No auth (demo)</p>
+      {/* Footer: signed-in identity + sign out */}
+      <div className="mt-auto border-t border-gray-100 px-3 py-3">
+        <div className="flex items-center gap-2.5 px-3 py-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold uppercase text-[#2563EB]">
+            {(userEmail ?? "?").charAt(0)}
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-sm font-medium text-gray-900" title={userEmail ?? undefined}>
+              {userEmail ?? "Signed in"}
+            </p>
+            <p className="text-xs text-gray-400">Paralegal</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900 disabled:opacity-60"
+        >
+          {signingOut ? (
+            <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+          ) : (
+            <LogOut className="h-5 w-5 text-gray-400" />
+          )}
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
       </div>
     </aside>
   );
