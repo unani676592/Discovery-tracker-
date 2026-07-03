@@ -73,7 +73,7 @@ export function Hero() {
           >
             <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.2 }}>
               <Link
-                href="/client"
+                href="/signup"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-6 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-[#1E40AF] sm:w-auto"
               >
                 Get Started Free

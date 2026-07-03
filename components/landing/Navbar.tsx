@@ -69,14 +69,14 @@ export function Navbar() {
         {/* Right: actions */}
         <div className="hidden items-center gap-2 lg:flex">
           <Link
-            href="/dashboard"
+            href="/login"
             className="rounded-lg px-4 py-2 text-[15px] font-semibold text-slate-600 transition-colors hover:text-slate-900"
           >
             Log in
           </Link>
           <motion.div whileHover={{ scale: 1.03 }} transition={{ duration: 0.2 }}>
             <Link
-              href="/client"
+              href="/signup"
               className="inline-flex items-center rounded-lg bg-[#2563EB] px-4 py-2 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1E40AF]"
             >
               Get Started Free
@@ -119,13 +119,13 @@ export function Navbar() {
               ))}
               <div className="mt-2 flex flex-col gap-2 border-t border-slate-100 pt-3">
                 <Link
-                  href="/dashboard"
+                  href="/login"
                   className="rounded-lg px-3 py-2.5 text-center text-[15px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200"
                 >
                   Log in
                 </Link>
                 <Link
-                  href="/client"
+                  href="/signup"
                   className="rounded-lg bg-[#2563EB] px-3 py-2.5 text-center text-[15px] font-semibold text-white"
                 >
                   Get Started Free
