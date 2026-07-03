@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -37,6 +37,14 @@ export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [oauthLoading, setOauthLoading] = useState(false);
+
+  // Surface the error the OAuth callback redirects back with (?error=oauth).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("error") === "oauth") {
+      setSubmitError("Google sign-in failed. Please try again.");
+    }
+  }, []);
 
   const {
     register,
@@ -82,6 +90,21 @@ export function LoginForm() {
     // Session cookie is set — send the paralegal to their dashboard.
     router.push("/dashboard");
     router.refresh();
+  }
+
+  async function handleGoogle() {
+    setSubmitError(null);
+    setOauthLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${location.origin}/auth/callback` },
+    });
+    // On success the browser is already navigating to Google; only reset on error.
+    if (error) {
+      setSubmitError(error.message);
+      setOauthLoading(false);
+    }
   }
 
   return (
@@ -224,12 +247,18 @@ export function LoginForm() {
         initial="hidden"
         animate="visible"
         type="button"
-        whileHover={{ scale: 1.01 }}
+        onClick={handleGoogle}
+        disabled={oauthLoading}
+        whileHover={{ scale: oauthLoading ? 1 : 1.01 }}
         whileTap={{ scale: 0.99 }}
         transition={{ duration: 0.2 }}
-        className="flex h-14 w-full items-center justify-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white text-[16px] font-semibold text-[#0F172A] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+        className="flex h-14 w-full items-center justify-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white text-[16px] font-semibold text-[#0F172A] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
       >
-        <GoogleIcon className="h-5 w-5" />
+        {oauthLoading ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : (
+          <GoogleIcon className="h-5 w-5" />
+        )}
         Continue with Google
       </motion.button>
     </form>

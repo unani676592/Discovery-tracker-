@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { AuthField } from "./AuthField";
 import { GoogleIcon } from "./GoogleIcon";
+import { createClient } from "@/lib/supabase/client";
 
 const PW_RULES = [
   { key: "upper", label: "Uppercase", test: (v: string) => /[A-Z]/.test(v) },
@@ -73,6 +74,8 @@ export function SignupForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [oauthLoading, setOauthLoading] = useState(false);
 
   const {
     register,
@@ -99,12 +102,55 @@ export function SignupForm() {
   const password = watch("password") ?? "";
   const role = watch("role");
 
+  const workspace = (r: SignupValues["role"]) => (r === "client" ? "/client" : "/dashboard");
+
   async function onSubmit(values: SignupValues) {
     setSubmitError(null);
-    // Auth is out of scope — mock a realistic sign-up round-trip, then route the
-    // new account into the right workspace for the role they picked.
-    await new Promise((r) => setTimeout(r, 900));
-    router.push(values.role === "client" ? "/client" : "/dashboard");
+    setNotice(null);
+
+    const supabase = createClient();
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email,
+      password: values.password,
+      options: {
+        // Stored on the user's `user_metadata`; Supabase owns the JWT.
+        data: { full_name: values.name, role: values.role },
+        emailRedirectTo: `${location.origin}/auth/callback`,
+      },
+    });
+
+    if (error) {
+      setSubmitError(error.message);
+      return;
+    }
+
+    // When email confirmation is enabled, signUp returns a user but no session
+    // yet — tell them to confirm. Otherwise send them straight to their workspace.
+    if (!data.session) {
+      setNotice(
+        "Account created! Check your email to confirm your address, then log in.",
+      );
+      return;
+    }
+
+    router.push(workspace(values.role));
+    router.refresh();
+  }
+
+  async function handleGoogle() {
+    setSubmitError(null);
+    setNotice(null);
+    setOauthLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${location.origin}/auth/callback` },
+    });
+    // On success the browser is already navigating to Google; only reset on error.
+    if (error) {
+      setSubmitError(error.message);
+      setOauthLoading(false);
+    }
   }
 
   return (
@@ -258,6 +304,17 @@ export function SignupForm() {
         </p>
       )}
 
+      {/* Success notice (email confirmation required) */}
+      {notice && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-[12px] border border-[#22C55E]/30 bg-[#22C55E]/10 px-3 py-2.5 text-[13px] font-medium text-[#15803D]"
+        >
+          {notice}
+        </p>
+      )}
+
       {/* Create account */}
       <motion.button
         custom={4}
@@ -301,12 +358,18 @@ export function SignupForm() {
         initial="hidden"
         animate="visible"
         type="button"
-        whileHover={{ scale: 1.01 }}
+        onClick={handleGoogle}
+        disabled={oauthLoading}
+        whileHover={{ scale: oauthLoading ? 1 : 1.01 }}
         whileTap={{ scale: 0.99 }}
         transition={{ duration: 0.2 }}
-        className="flex h-14 w-full items-center justify-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white text-[16px] font-semibold text-[#0F172A] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
+        className="flex h-14 w-full items-center justify-center gap-3 rounded-[14px] border border-[#E2E8F0] bg-white text-[16px] font-semibold text-[#0F172A] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/40"
       >
-        <GoogleIcon className="h-5 w-5" />
+        {oauthLoading ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : (
+          <GoogleIcon className="h-5 w-5" />
+        )}
         Continue with Google
       </motion.button>
 
