@@ -5,16 +5,21 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowUpRight,
+  BellRing,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ReviewActions } from "@/components/ReviewActions";
+import { GenerateReminder } from "@/components/GenerateReminder";
 import {
   DOCUMENT_STATUSES,
   type Activity,
   type DocumentRequest,
   type DocumentStatus,
+  type Reminder,
 } from "@/lib/types";
+
+const OUTSTANDING_STATUSES = new Set<DocumentStatus>(["Missing", "Needs Fix", "Rejected"]);
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +34,14 @@ type Row = DocumentRequest & {
 
 type ActivityRow = Activity & {
   matters: { clients: { full_name: string } | null } | null;
+};
+
+type MatterRow = {
+  id: string;
+  matter_number: string;
+  opposing_party: string | null;
+  client_id: string;
+  clients: { full_name: string } | null;
 };
 
 function formatDate(value: string | null): string {
@@ -80,26 +93,56 @@ const SUMMARY: {
 export default async function DashboardPage() {
   const supabase = createClient();
 
-  const [{ data: docs }, { data: activities }] = await Promise.all([
-    supabase
-      .from("document_requests")
-      .select(
-        "*, matters:matter_id(matter_number, opposing_party, client_id, clients:client_id(full_name))",
-      )
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("activities")
-      .select("*, matters:matter_id(clients:client_id(full_name))")
-      .order("created_at", { ascending: false })
-      .limit(8),
-  ]);
+  const [{ data: docs }, { data: activities }, { data: matters }, { data: reminders }] =
+    await Promise.all([
+      supabase
+        .from("document_requests")
+        .select(
+          "*, matters:matter_id(matter_number, opposing_party, client_id, clients:client_id(full_name))",
+        )
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("activities")
+        .select("*, matters:matter_id(clients:client_id(full_name))")
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("matters")
+        .select("id, matter_number, opposing_party, client_id, clients:client_id(full_name)")
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("reminders")
+        .select("*")
+        .not("matter_id", "is", null)
+        .order("created_at", { ascending: false }),
+    ]);
 
   const rows = (docs ?? []) as Row[];
   const feed = (activities ?? []) as ActivityRow[];
+  const matterList = (matters ?? []) as unknown as MatterRow[];
+  const reminderList = (reminders ?? []) as Reminder[];
 
   const counts = Object.fromEntries(
     DOCUMENT_STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length]),
   ) as Record<DocumentStatus, number>;
+
+  // Per-matter view: outstanding documents, earliest deadline, and saved reminders.
+  const matterCards = matterList.map((m) => {
+    const outstanding = rows.filter(
+      (r) => r.matter_id === m.id && OUTSTANDING_STATUSES.has(r.status),
+    );
+    const earliestDue =
+      outstanding
+        .map((d) => d.due_date)
+        .filter((d): d is string => Boolean(d))
+        .sort()[0] ?? null;
+    return {
+      matter: m,
+      outstandingCount: outstanding.length,
+      deadline: earliestDue,
+      reminders: reminderList.filter((r) => r.matter_id === m.id),
+    };
+  });
 
   return (
     <div className="space-y-8">
@@ -209,6 +252,78 @@ export default async function DashboardPage() {
           </ol>
         </section>
       </div>
+
+      {/* Matters — AI reminder generator + saved reminders (case detail) */}
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-gray-900">Matters & reminders</h2>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {matterCards.map(({ matter, outstandingCount, deadline, reminders }) => (
+            <div
+              key={matter.id}
+              className="flex flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/client?id=${matter.client_id}`}
+                    className="font-medium text-gray-900 hover:text-[#2563EB]"
+                  >
+                    {matter.clients?.full_name ?? "Unknown"}
+                  </Link>
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    {matter.matter_number}
+                    {matter.opposing_party ? ` · v. ${matter.opposing_party}` : ""}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {outstandingCount > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        {outstandingCount} outstanding
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        All caught up
+                      </span>
+                    )}
+                    {deadline && (
+                      <span className="text-xs text-gray-400">Due {formatDate(deadline)}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="shrink-0">
+                  <GenerateReminder
+                    matterId={matter.id}
+                    clientName={matter.clients?.full_name ?? "the client"}
+                    outstandingCount={outstandingCount}
+                    deadline={deadline ? formatDate(deadline) : null}
+                  />
+                </div>
+              </div>
+
+              {reminders.length > 0 && (
+                <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
+                  <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                    Saved reminders
+                  </p>
+                  {reminders.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-lg bg-[#FAFAFA] p-3 ring-1 ring-inset ring-gray-100"
+                    >
+                      <p className="whitespace-pre-wrap text-sm text-gray-700">{r.message}</p>
+                      <p className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-400">
+                        <BellRing className="h-3 w-3" /> Draft · not sent ·{" "}
+                        {formatDate(r.created_at)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
 
       <p className="flex items-center gap-1 text-xs text-gray-400">
         Approved {counts.Approved} · Uploaded {counts.Uploaded} · Missing {counts.Missing}
