@@ -3,6 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DocumentUpload } from "@/components/DocumentUpload";
+import { AskAI } from "@/components/AskAI";
 import type { Client, DocumentRequest, Matter } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -154,7 +155,7 @@ export default async function ClientPortalPage({
                     </p>
                   )}
                 </div>
-                <div className="shrink-0">
+                <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
                   {doc.status === "Approved" ? (
                     <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#22C55E]">
                       <CheckCircle2 className="h-4 w-4" /> Approved
@@ -162,6 +163,7 @@ export default async function ClientPortalPage({
                   ) : (
                     <DocumentUpload doc={doc} />
                   )}
+                  <AskAI doc={doc} />
                 </div>
               </div>
             ))}
