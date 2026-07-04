@@ -30,14 +30,15 @@ create table clients (
 );
 
 create table matters (
-  id             uuid primary key default gen_random_uuid(),
-  client_id      uuid not null references clients(id) on delete cascade,
-  matter_number  text not null,
-  case_type      text not null default 'Divorce',
-  status         text not null default 'Discovery',
-  opposing_party text,
-  filing_date    date,
-  created_at     timestamptz not null default now()
+  id                    uuid primary key default gen_random_uuid(),
+  client_id             uuid not null references clients(id) on delete cascade,
+  matter_number         text not null,
+  case_type             text not null default 'Divorce',
+  status                text not null default 'Discovery',
+  opposing_party        text,
+  filing_date           date,
+  completion_percentage int not null default 0,
+  created_at            timestamptz not null default now()
 );
 
 create table document_requests (
@@ -58,9 +59,10 @@ create table document_requests (
 
 create table reminders (
   id                  uuid primary key default gen_random_uuid(),
-  document_request_id uuid not null references document_requests(id) on delete cascade,
+  matter_id           uuid references matters(id) on delete cascade,
+  document_request_id uuid references document_requests(id) on delete cascade,
   message             text not null,
-  remind_at           timestamptz not null,
+  remind_at           timestamptz,
   sent                boolean not null default false,
   created_at          timestamptz not null default now()
 );
@@ -75,11 +77,12 @@ create table activities (
 );
 
 create table chat_history (
-  id         uuid primary key default gen_random_uuid(),
-  matter_id  uuid not null references matters(id) on delete cascade,
-  role       text not null check (role in ('user', 'assistant')),
-  content    text not null,
-  created_at timestamptz not null default now()
+  id                  uuid primary key default gen_random_uuid(),
+  matter_id           uuid not null references matters(id) on delete cascade,
+  document_request_id uuid references document_requests(id) on delete cascade,
+  role                text not null check (role in ('user', 'assistant')),
+  content             text not null,
+  created_at          timestamptz not null default now()
 );
 
 -- ---------------------------------------------------------------------------
@@ -89,8 +92,10 @@ create index idx_matters_client_id            on matters(client_id);
 create index idx_document_requests_matter_id  on document_requests(matter_id);
 create index idx_document_requests_status     on document_requests(status);
 create index idx_reminders_document_id        on reminders(document_request_id);
+create index idx_reminders_matter_id          on reminders(matter_id);
 create index idx_activities_matter_id         on activities(matter_id);
 create index idx_chat_history_matter_id       on chat_history(matter_id);
+create index idx_chat_history_document_id     on chat_history(document_request_id);
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger for document_requests

@@ -33,6 +33,7 @@ export interface Matter {
   status: string;
   opposing_party: string | null;
   filing_date: string | null;
+  completion_percentage: number;
   created_at: string;
 }
 
@@ -54,9 +55,10 @@ export interface DocumentRequest {
 
 export interface Reminder {
   id: string;
-  document_request_id: string;
+  matter_id: string | null;
+  document_request_id: string | null;
   message: string;
-  remind_at: string;
+  remind_at: string | null;
   sent: boolean;
   created_at: string;
 }
@@ -73,6 +75,7 @@ export interface Activity {
 export interface ChatMessage {
   id: string;
   matter_id: string;
+  document_request_id: string | null;
   role: 'user' | 'assistant';
   content: string;
   created_at: string;

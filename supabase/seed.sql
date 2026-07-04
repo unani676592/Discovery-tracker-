@@ -73,10 +73,10 @@ insert into document_requests
 -- ---------------------------------------------------------------------------
 -- Reminders (on outstanding documents)
 -- ---------------------------------------------------------------------------
-insert into reminders (document_request_id, message, remind_at, sent)
-select id, 'Reminder: "' || title || '" is due soon. Please upload it at your earliest convenience.', due_date - interval '3 days', false
-from document_requests
-where status = 'Missing' and due_date is not null;
+insert into reminders (matter_id, document_request_id, message, remind_at, sent)
+select d.matter_id, d.id, 'Reminder: "' || d.title || '" is due soon. Please upload it at your earliest convenience.', d.due_date - interval '3 days', false
+from document_requests d
+where d.status = 'Missing' and d.due_date is not null;
 
 -- ---------------------------------------------------------------------------
 -- Activity feed
@@ -93,3 +93,14 @@ insert into activities (matter_id, actor, action, detail, created_at) values
   ('b0000000-0000-0000-0000-000000000004', 'paralegal', 'rejected',  'Rejected "Prenuptial Agreement"',                   '2026-06-24 16:05:00+00'),
   ('b0000000-0000-0000-0000-000000000005', 'client',    'uploaded',  'Uploaded "Mortgage Statement — Vacation Home"',     '2026-06-30 17:20:00+00'),
   ('b0000000-0000-0000-0000-000000000005', 'system',    'reminder',  'Sent reminder for "Marriage Certificate"',          '2026-07-11 08:00:00+00');
+
+-- ---------------------------------------------------------------------------
+-- Completion percentage per matter (share of Approved documents)
+-- Mirrors the recalculation the client upload flow performs after each upload.
+-- ---------------------------------------------------------------------------
+update matters m
+set completion_percentage = coalesce((
+  select round(100.0 * count(*) filter (where d.status = 'Approved') / nullif(count(*), 0))
+  from document_requests d
+  where d.matter_id = m.id
+), 0);
