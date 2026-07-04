@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, FolderOpen } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { AskAI } from "@/components/AskAI";
+import { EmptyState } from "@/components/EmptyState";
+import { CompletionCelebration } from "@/components/CompletionCelebration";
 import { ChecklistSkeleton } from "@/components/Skeletons";
 import type { Client, DocumentRequest, Matter } from "@/lib/types";
 
@@ -103,6 +105,11 @@ async function ClientChecklist({ id }: { id?: string }) {
         ))}
       </div>
 
+      {/* Celebration when every requested document is approved */}
+      {total > 0 && pct === 100 && (
+        <CompletionCelebration clientName={client.full_name} total={total} />
+      )}
+
       {/* Header card */}
       <header className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -182,6 +189,14 @@ async function ClientChecklist({ id }: { id?: string }) {
           </div>
         </section>
       ))}
+
+      {docs.length === 0 && (
+        <EmptyState
+          icon={FolderOpen}
+          title="No documents requested yet"
+          description="When your legal team requests documents, they'll appear here as a checklist to complete."
+        />
+      )}
     </div>
   );
 }

@@ -6,11 +6,14 @@ import {
   CheckCircle2,
   AlertTriangle,
   BellRing,
+  Inbox,
+  FolderOpen,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ReviewActions } from "@/components/ReviewActions";
 import { GenerateReminder } from "@/components/GenerateReminder";
+import { EmptyState } from "@/components/EmptyState";
 import {
   MetricsSkeleton,
   TableSkeleton,
@@ -147,48 +150,91 @@ async function DocumentsTable() {
       <div className="border-b border-gray-200 px-5 py-4">
         <h2 className="text-sm font-semibold text-gray-900">Document requests</h2>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-400">
-              <th className="px-5 py-3 font-medium">Client / Matter</th>
-              <th className="px-5 py-3 font-medium">Document</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Due</th>
-              <th className="px-5 py-3 font-medium text-right">Review</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
+      {rows.length === 0 ? (
+        <div className="p-5">
+          <EmptyState
+            icon={Inbox}
+            title="No document requests yet"
+            description="Requests appear here once matters are seeded or created."
+          />
+        </div>
+      ) : (
+        <>
+          {/* Desktop: table */}
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-400">
+                  <th className="px-5 py-3 font-medium">Client / Matter</th>
+                  <th className="px-5 py-3 font-medium">Document</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Due</th>
+                  <th className="px-5 py-3 font-medium text-right">Review</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {rows.map((row) => (
+                  <tr key={row.id} className="hover:bg-gray-50/70">
+                    <td className="px-5 py-4 align-top">
+                      <Link
+                        href={`/client?id=${row.matters?.client_id ?? ""}`}
+                        className="font-medium text-gray-900 hover:text-[#2563EB]"
+                      >
+                        {row.matters?.clients?.full_name ?? "Unknown"}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-gray-400">{row.matters?.matter_number}</p>
+                    </td>
+                    <td className="px-5 py-4 align-top">
+                      <p className="font-medium text-gray-800">{row.title}</p>
+                      <p className="mt-0.5 text-xs text-gray-400">{row.category}</p>
+                      {row.reviewer_notes && (
+                        <p className="mt-1 text-xs text-amber-600">{row.reviewer_notes}</p>
+                      )}
+                    </td>
+                    <td className="px-5 py-4 align-top">
+                      <StatusBadge status={row.status} />
+                    </td>
+                    <td className="px-5 py-4 align-top text-gray-500">{formatDate(row.due_date)}</td>
+                    <td className="px-5 py-4 align-top">
+                      <ReviewActions documentId={row.id} status={row.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile: cards (table collapses, no horizontal scroll) */}
+          <ul className="divide-y divide-gray-100 lg:hidden">
             {rows.map((row) => (
-              <tr key={row.id} className="hover:bg-gray-50/70">
-                <td className="px-5 py-4 align-top">
-                  <Link
-                    href={`/client?id=${row.matters?.client_id ?? ""}`}
-                    className="font-medium text-gray-900 hover:text-[#2563EB]"
-                  >
-                    {row.matters?.clients?.full_name ?? "Unknown"}
-                  </Link>
-                  <p className="mt-0.5 text-xs text-gray-400">{row.matters?.matter_number}</p>
-                </td>
-                <td className="px-5 py-4 align-top">
-                  <p className="font-medium text-gray-800">{row.title}</p>
-                  <p className="mt-0.5 text-xs text-gray-400">{row.category}</p>
-                  {row.reviewer_notes && (
-                    <p className="mt-1 text-xs text-amber-600">{row.reviewer_notes}</p>
-                  )}
-                </td>
-                <td className="px-5 py-4 align-top">
+              <li key={row.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/client?id=${row.matters?.client_id ?? ""}`}
+                      className="font-medium text-gray-900"
+                    >
+                      {row.matters?.clients?.full_name ?? "Unknown"}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-gray-400">{row.matters?.matter_number}</p>
+                  </div>
                   <StatusBadge status={row.status} />
-                </td>
-                <td className="px-5 py-4 align-top text-gray-500">{formatDate(row.due_date)}</td>
-                <td className="px-5 py-4 align-top">
+                </div>
+                <p className="mt-2 text-sm font-medium text-gray-800">{row.title}</p>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  {row.category} · Due {formatDate(row.due_date)}
+                </p>
+                {row.reviewer_notes && (
+                  <p className="mt-1 text-xs text-amber-600">{row.reviewer_notes}</p>
+                )}
+                <div className="mt-3">
                   <ReviewActions documentId={row.id} status={row.status} />
-                </td>
-              </tr>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        </>
+      )}
     </section>
   );
 }
@@ -217,7 +263,15 @@ async function ActivityFeed() {
             </div>
           </li>
         ))}
-        {feed.length === 0 && <li className="text-sm text-gray-400">No activity yet.</li>}
+        {feed.length === 0 && (
+          <li className="flex flex-col items-center gap-2 py-6 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-400">
+              <Clock3 className="h-5 w-5" aria-hidden />
+            </span>
+            <p className="text-sm font-medium text-gray-900">No activity yet</p>
+            <p className="text-xs text-gray-500">Uploads, reviews, and reminders show up here.</p>
+          </li>
+        )}
       </ol>
     </section>
   );
@@ -268,6 +322,13 @@ async function MattersReminders() {
           Draft an AI reminder for a client with outstanding documents.
         </p>
       </div>
+      {matterCards.length === 0 ? (
+        <EmptyState
+          icon={FolderOpen}
+          title="No matters yet"
+          description="Once matters are added, you can draft AI reminders for clients with outstanding documents."
+        />
+      ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {matterCards.map(({ matter, outstandingCount, deadline, reminders }) => (
           <div
@@ -313,7 +374,11 @@ async function MattersReminders() {
               </div>
             </div>
 
-            {reminders.length > 0 && (
+            {reminders.length === 0 ? (
+              <p className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-400">
+                No reminders yet.
+              </p>
+            ) : (
               <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
                   Saved reminders
@@ -334,6 +399,7 @@ async function MattersReminders() {
           </div>
         ))}
       </div>
+      )}
     </section>
   );
 }

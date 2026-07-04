@@ -25,7 +25,7 @@ export function Sidebar({ userEmail }: { userEmail: string | null }) {
   }
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
+    <aside className="hidden w-64 shrink-0 flex-col border-r border-gray-200 bg-white lg:flex">
       <div className="flex items-center gap-2.5 px-6 py-5">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2563EB] text-white">
           <Scale className="h-5 w-5" />

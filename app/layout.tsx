@@ -13,10 +13,32 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_DESCRIPTION =
+  "AI-powered legal discovery management. Help divorce clients collect the right documents while giving paralegals full visibility and AI assistance.";
+
 export const metadata: Metadata = {
-  title: "Discovery Tracker — Make discovery fast, clear, and stress-free.",
-  description:
-    "AI-powered legal discovery management. Help divorce clients collect the right documents while giving paralegals full visibility and AI assistance.",
+  title: "Discovery Tracker — AI-powered discovery document collection",
+  description: SITE_DESCRIPTION,
+  applicationName: "Discovery Tracker",
+  keywords: [
+    "legal discovery",
+    "document collection",
+    "divorce discovery",
+    "paralegal software",
+    "client portal",
+    "AI legal assistant",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "Discovery Tracker",
+    title: "Discovery Tracker — AI-powered discovery document collection",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Discovery Tracker — AI-powered discovery document collection",
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({

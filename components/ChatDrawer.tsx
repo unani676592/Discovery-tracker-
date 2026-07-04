@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Sparkles, SendHorizontal, X, Loader2 } from "lucide-react";
+import { Sparkles, SendHorizontal, X, Loader2, AlertCircle, RotateCcw } from "lucide-react";
 import { loadChatHistory } from "@/app/(app)/client/actions";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { DocumentRequest } from "@/lib/types";
@@ -32,7 +32,7 @@ export function ChatDrawer({ doc, onClose }: { doc: DocumentRequest; onClose: ()
   const [loadingHistory, setLoadingHistory] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const { messages, sendMessage, status, setMessages } = useChat({
+  const { messages, sendMessage, status, setMessages, error, regenerate } = useChat({
     id: doc.id,
     transport: new DefaultChatTransport({
       api: "/api/chat",
@@ -105,7 +105,7 @@ export function ChatDrawer({ doc, onClose }: { doc: DocumentRequest; onClose: ()
       <motion.aside
         role="dialog"
         aria-modal="true"
-        className="relative flex h-full w-full max-w-md flex-col bg-white shadow-2xl sm:rounded-l-2xl"
+        className="relative flex h-full w-full flex-col bg-white shadow-2xl sm:max-w-md sm:rounded-l-2xl"
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
         transition={{ type: "spring", stiffness: 320, damping: 34 }}
@@ -182,6 +182,27 @@ export function ChatDrawer({ doc, onClose }: { doc: DocumentRequest; onClose: ()
                         transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
                       />
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {status === "error" && (
+                <div className="flex justify-start">
+                  <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-red-50 px-3.5 py-2.5 text-sm ring-1 ring-inset ring-red-100">
+                    <p className="flex items-center gap-1.5 font-medium text-[#EF4444]">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                      Couldn&apos;t get a reply
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-red-600/90">
+                      {error?.message || "The AI service didn't respond. Please try again."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => regenerate()}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#EF4444] ring-1 ring-inset ring-red-200 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]/40"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Try again
+                    </button>
                   </div>
                 </div>
               )}
