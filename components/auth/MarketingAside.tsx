@@ -18,7 +18,7 @@ export function MarketingAside() {
       initial={{ opacity: 0, x: -40 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.8, ease: EASE }}
-      className="relative flex flex-col justify-between overflow-hidden px-8 py-10 sm:px-12 lg:w-1/2 lg:py-12"
+      className="relative hidden flex-col justify-between overflow-hidden px-8 py-10 sm:px-12 lg:flex lg:w-1/2 lg:py-12"
     >
       {/* subtle blue radial gradient wash */}
       <div

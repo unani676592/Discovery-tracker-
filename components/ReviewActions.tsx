@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, AlertTriangle, XCircle, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import type { DocumentStatus } from "@/lib/types";
 
 interface Props {
@@ -60,6 +59,9 @@ export function ReviewActions({ documentId, status }: Props) {
     }
 
     setBusy(target);
+    // Lazy-load the Supabase browser client so supabase-js stays out of the
+    // /dashboard initial bundle — it's only needed on a review action.
+    const { supabase } = await import("@/lib/supabase");
     const { error: updateError } = await supabase
       .from("document_requests")
       .update({ status: target, reviewer_notes })

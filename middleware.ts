@@ -15,6 +15,14 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  // Public routes (landing, /login, /signup, /auth/*) never need a session.
+  // Short-circuit BEFORE creating the Supabase client so these navigations
+  // don't block on a getUser() network round-trip — a big latency win for
+  // landing → /login / /signup.
+  if (isPublicPath(request.nextUrl.pathname)) {
+    return NextResponse.next({ request });
+  }
+
   // Start from a pass-through response we can attach refreshed cookies to.
   let response = NextResponse.next({ request });
 
@@ -45,7 +53,8 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && !isPublicPath(request.nextUrl.pathname)) {
+  // Reached only for protected routes (public paths returned early above).
+  if (!user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     return NextResponse.redirect(loginUrl);

@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { StatusBadge } from "@/components/StatusBadge";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { AskAI } from "@/components/AskAI";
+import { ChecklistSkeleton } from "@/components/Skeletons";
 import type { Client, DocumentRequest, Matter } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +27,16 @@ export default async function ClientPortalPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   const { id } = await searchParams;
+
+  // Shell renders instantly; the data-dependent checklist streams in.
+  return (
+    <Suspense fallback={<ChecklistSkeleton />}>
+      <ClientChecklist id={id} />
+    </Suspense>
+  );
+}
+
+async function ClientChecklist({ id }: { id?: string }) {
   const supabase = createClient();
 
   const { data: clients } = await supabase

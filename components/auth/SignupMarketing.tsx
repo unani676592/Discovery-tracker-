@@ -39,7 +39,7 @@ export function SignupMarketing() {
       initial={{ opacity: 0, x: -40 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.8, ease: EASE }}
-      className="relative flex flex-col justify-center overflow-hidden px-8 py-12 sm:px-14 lg:h-screen lg:w-1/2"
+      className="relative hidden overflow-hidden px-8 py-12 sm:px-14 lg:flex lg:w-1/2 lg:flex-col lg:justify-center"
     >
       {/* subtle blue radial gradient wash */}
       <div
